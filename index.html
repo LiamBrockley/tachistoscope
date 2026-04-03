@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tachistoscope — Speed Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #ffffff;
+  --bg2:       #f5f4f0;
+  --bg3:       #eceae4;
+  --text:      #1a1a18;
+  --text2:     #6b6a65;
+  --text3:     #9b9a94;
+  --word-flank:#6b6a65;
+  --border:    rgba(0,0,0,0.10);
+  --border2:   rgba(0,0,0,0.20);
+  --accent:    #D85A30;
+  --radius:    12px;
+  --rsm:       8px;
+}
+body.dark {
+  --bg:        #1c1c1a;
+  --bg2:       #252522;
+  --bg3:       #2d2d2a;
+  --text:      #f0ede6;
+  --text2:     #888780;
+  --text3:     #5a5955;
+  --word-flank:#e8e4dc;
+  --border:    rgba(255,255,255,0.08);
+  --border2:   rgba(255,255,255,0.18);
+}
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg3);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 1rem 4rem;
+  transition: background 0.25s, color 0.25s;
+}
+
+/* ── Header ── */
+header {
+  width: 100%; max-width: 760px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1.8rem;
+}
+.logo { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+.logo span { color: var(--accent); }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 0.5px solid var(--border2); background: var(--bg);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text2); font-size: 15px; transition: background 0.15s;
+  font-family: inherit; line-height: 1;
+}
+.icon-btn:hover { background: var(--bg2); }
+.icon-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* ── Card ── */
+.card {
+  background: var(--bg); border: 0.5px solid var(--border);
+  border-radius: var(--radius); width: 100%; max-width: 760px;
+  padding: 1.8rem; transition: background 0.25s, border-color 0.25s;
+}
+
+/* ── Upload screen ── */
+#upload-screen { display: flex; flex-direction: column; gap: 1.2rem; }
+
+#upload-zone {
+  border: 1.5px dashed var(--border2); border-radius: var(--radius);
+  padding: 3rem 2rem; text-align: center; cursor: pointer;
+  background: var(--bg2); transition: background 0.2s;
+}
+#upload-zone:hover, #upload-zone.drag { background: var(--bg3); }
+#upload-zone h2 { font-size: 17px; font-weight: 700; margin-top: 0.8rem; color: var(--text); }
+#upload-zone p  { font-size: 13px; color: var(--text2); margin-top: 0.3rem; }
+#file-input { display: none; }
+.upload-btn {
+  display: inline-block; margin-top: 1rem; padding: 0.45rem 1.1rem;
+  background: var(--bg); border: 0.5px solid var(--border2);
+  border-radius: var(--rsm); font-size: 13px; font-weight: 500;
+  color: var(--text2); cursor: pointer; transition: background 0.15s;
+  font-family: inherit;
+}
+.upload-btn:hover { background: var(--bg3); }
+
+/* ── Saved sessions library ── */
+#sessions-section { display: none; flex-direction: column; gap: 8px; }
+#sessions-section h3 { font-size: 13px; font-weight: 600; color: var(--text2); }
+#sessions-list { display: flex; flex-direction: column; gap: 6px; }
+
+.session-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--rsm); padding: 0.7rem 0.9rem;
+  transition: background 0.15s;
+}
+.session-item:hover { background: var(--bg3); }
+.session-info { flex: 1; min-width: 0; }
+.session-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-meta { font-size: 11px; color: var(--text3); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+.session-bar-wrap { height: 3px; background: var(--bg3); border-radius: 99px; margin-top: 5px; overflow: hidden; }
+.session-bar { height: 100%; background: var(--accent); border-radius: 99px; }
+.sess-btn {
+  padding: 0.28rem 0.7rem; border-radius: var(--rsm);
+  border: 0.5px solid var(--border2); background: var(--bg);
+  font-size: 12px; color: var(--text); cursor: pointer;
+  font-family: inherit; transition: background 0.15s; white-space: nowrap;
+}
+.sess-btn:hover { background: var(--bg2); }
+.sess-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.sess-btn.primary:hover { opacity: 0.88; }
+.sess-btn.danger:hover { background: #fdecea; color: #c0392b; border-color: #c0392b; }
+body.dark .sess-btn.danger:hover { background: #3a1a10; color: #f9c4a8; border-color: #a03010; }
+
+/* ── Toast ── */
+#toast {
+  position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+  background: var(--bg); border: 0.5px solid var(--border2);
+  color: var(--text); border-radius: var(--rsm);
+  padding: 0.6rem 1.2rem; font-size: 13px;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  z-index: 999; white-space: nowrap; box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+}
+#toast.show { opacity: 1; }
+
+/* ── Reader ── */
+#reader { display: none; flex-direction: column; gap: 1rem; }
+
+/* Display */
+#display-area {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius); min-height: 160px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden; transition: background 0.25s;
+}
+#orp-frame {
+  width: 100%;
+  display: flex; align-items: baseline; justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(26px, 4.5vw, 46px);
+  font-weight: 700; letter-spacing: -0.01em; user-select: none;
+  padding: 0 2rem;
+}
+#word-left  { flex: 1; text-align: right;  color: var(--word-flank); transition: color 0.25s; }
+#word-pivot { flex: 0 0 1ch; text-align: center; color: var(--accent); }
+#word-right { flex: 1; text-align: left;   color: var(--word-flank); transition: color 0.25s; }
+
+/* Progress */
+#prog-wrap {
+  position: relative; height: 6px;
+  background: var(--bg2); border-radius: 99px; cursor: pointer;
+}
+#prog-fill {
+  height: 100%; background: var(--accent);
+  border-radius: 99px; width: 0%; pointer-events: none;
+  transition: width 0.08s linear;
+}
+.bm-tick {
+  position: absolute; top: 50%; transform: translate(-50%,-50%);
+  width: 3px; height: 13px; background: var(--text2);
+  border-radius: 2px; pointer-events: all; cursor: pointer;
+}
+.bm-tick-label {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  background: var(--bg); border: 0.5px solid var(--border2);
+  border-radius: 4px; padding: 2px 7px; font-size: 11px;
+  color: var(--text); white-space: nowrap;
+  display: none; pointer-events: none; z-index: 10;
+  font-family: 'Syne', sans-serif;
+}
+.bm-tick:hover .bm-tick-label { display: block; }
+
+/* Info row */
+#info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--text2);
+}
+#time-remaining { color: var(--text3); }
+
+/* Transport */
+#transport {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.trans-btn {
+  border: 0.5px solid var(--border2); background: var(--bg);
+  border-radius: var(--rsm); cursor: pointer; color: var(--text);
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  padding: 0.38rem 0.7rem; transition: background 0.15s, opacity 0.15s;
+  white-space: nowrap;
+}
+.trans-btn:hover:not(:disabled) { background: var(--bg2); }
+.trans-btn:disabled { opacity: 0.28; cursor: default; }
+#play-btn {
+  width: 46px; height: 46px; border-radius: 50%;
+  border: 0.5px solid var(--border2); background: var(--bg);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s; flex-shrink: 0;
+}
+#play-btn:hover { background: var(--bg2); }
+#play-btn svg { width: 18px; height: 18px; fill: var(--text); }
+
+/* Sliders */
+#sliders-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.ctrl-group { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 130px; }
+.ctrl-group label { font-size: 12px; color: var(--text2); white-space: nowrap; }
+.ctrl-val { font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--text); min-width: 44px; text-align: right; }
+input[type=range] {
+  -webkit-appearance: none; appearance: none;
+  height: 4px; border-radius: 99px; background: var(--bg3);
+  outline: none; flex: 1; cursor: pointer; min-width: 50px;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--text); cursor: pointer;
+  border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--border2);
+}
+
+/* Options */
+#options-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pill-btn {
+  font-size: 12px; color: var(--text2); background: var(--bg2);
+  border: 0.5px solid var(--border); border-radius: 99px;
+  padding: 0.3rem 0.9rem; cursor: pointer;
+  font-family: inherit; transition: background 0.15s, color 0.15s;
+}
+.pill-btn:hover { background: var(--bg3); }
+.pill-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* Bookmarks panel */
+#bm-panel {
+  display: none; flex-direction: column; gap: 8px;
+  background: var(--bg2); border-radius: var(--rsm);
+  padding: 0.9rem; border: 0.5px solid var(--border);
+}
+#bm-panel h3 { font-size: 13px; font-weight: 600; color: var(--text2); }
+#bm-list { display: flex; flex-direction: column; gap: 3px; max-height: 160px; overflow-y: auto; }
+.bm-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+  transition: background 0.12s;
+}
+.bm-item:hover { background: var(--bg3); }
+.bm-item-name { flex: 1; color: var(--text); }
+.bm-item-pos  { color: var(--text3); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.bm-item-del  { color: var(--text3); cursor: pointer; padding: 0 3px; font-size: 15px; line-height: 1; }
+.bm-item-del:hover { color: var(--accent); }
+#bm-empty { font-size: 12px; color: var(--text3); padding: 2px 0; }
+
+/* Stats — collapsible */
+#stats-section { display: flex; flex-direction: column; gap: 6px; }
+#stats-toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; user-select: none;
+}
+#stats-toggle-label { font-size: 12px; color: var(--text3); }
+#stats-chevron { font-size: 11px; color: var(--text3); transition: transform 0.2s; }
+#stats-chevron.open { transform: rotate(180deg); }
+#stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  overflow: hidden; transition: max-height 0.25s ease, opacity 0.25s;
+  max-height: 200px; opacity: 1;
+}
+#stats.collapsed { max-height: 0; opacity: 0; pointer-events: none; }
+.stat { background: var(--bg2); border-radius: var(--rsm); padding: 0.65rem 0.8rem; text-align: center; transition: background 0.25s; }
+.stat-label { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+.stat-value  { font-size: 19px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--text); }
+
+/* Focus mode: hide everything except display + progress + transport */
+body.focus #sliders-row,
+body.focus #options-row,
+body.focus #bm-panel,
+body.focus #stats-section,
+body.focus #info-row { display: none !important; }
+
+/* ── Modals ── */
+.modal-wrap {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.38); z-index: 100;
+  align-items: center; justify-content: center;
+}
+.modal-box {
+  background: var(--bg); border: 0.5px solid var(--border2);
+  border-radius: var(--radius); padding: 1.4rem 1.6rem;
+  width: min(340px, 90vw); display: flex; flex-direction: column; gap: 12px;
+}
+.modal-box h3 { font-size: 15px; font-weight: 700; color: var(--text); }
+.modal-input {
+  width: 100%; padding: 0.5rem 0.7rem;
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  border-radius: var(--rsm); font-size: 14px; color: var(--text);
+  font-family: inherit; outline: none; transition: border-color 0.15s;
+}
+.modal-input:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-btn {
+  padding: 0.35rem 0.9rem; border-radius: var(--rsm);
+  border: 0.5px solid var(--border2); background: var(--bg);
+  font-size: 13px; color: var(--text); cursor: pointer;
+  font-family: inherit; transition: background 0.15s;
+}
+.modal-btn:hover { background: var(--bg2); }
+.modal-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.modal-btn.primary:hover { opacity: 0.88; }
+
+footer { margin-top: 1.5rem; font-size: 11px; color: var(--text3); text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- Bookmark name modal -->
+<div class="modal-wrap" id="bm-modal-wrap">
+  <div class="modal-box">
+    <h3>Name this bookmark</h3>
+    <input class="modal-input" id="bm-name-input" type="text" placeholder="e.g. Chapter 3 start" maxlength="60">
+    <div class="modal-actions">
+      <button class="modal-btn" id="bm-cancel-btn">Cancel</button>
+      <button class="modal-btn primary" id="bm-confirm-btn">Save bookmark</button>
+    </div>
+  </div>
+</div>
+
+<!-- Save session modal -->
+<div class="modal-wrap" id="save-modal-wrap">
+  <div class="modal-box">
+    <h3>Name this session</h3>
+    <input class="modal-input" id="save-name-input" type="text" placeholder="e.g. Moby Dick — Ch. 12" maxlength="80">
+    <div class="modal-actions">
+      <button class="modal-btn" id="save-cancel-btn">Cancel</button>
+      <button class="modal-btn primary" id="save-confirm-btn">Save</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">tachisto<span>scope</span></div>
+  <div class="header-actions">
+    <button class="icon-btn" id="focus-btn"   title="Focus mode"    style="display:none;">◻</button>
+    <button class="icon-btn" id="save-btn"    title="Save position" style="display:none;">⬇</button>
+    <button class="icon-btn" id="new-file-btn" title="Load new file" style="display:none;">⏏</button>
+    <button class="icon-btn" id="dark-btn"    title="Toggle dark mode">◑</button>
+  </div>
+</header>
+
+<div class="card">
+
+  <!-- Upload screen -->
+  <div id="upload-screen">
+    <div id="upload-zone">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="1.5" style="display:block;margin:0 auto;pointer-events:none;">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+      </svg>
+      <h2>Drop a file here to begin</h2>
+      <p>Supports .txt · .pdf · .docx · .epub</p>
+      <label class="upload-btn" for="file-input">Choose file</label>
+      <input type="file" id="file-input" accept=".txt,.pdf,.docx,.epub">
+    </div>
+
+    <div id="sessions-section">
+      <h3>Saved sessions</h3>
+      <div id="sessions-list"></div>
+    </div>
+  </div>
+
+  <!-- Reader -->
+  <div id="reader">
+    <div id="display-area">
+      <div id="orp-frame">
+        <span id="word-left"></span>
+        <span id="word-pivot">···</span>
+        <span id="word-right"></span>
+      </div>
+    </div>
+
+    <div id="prog-wrap"><div id="prog-fill"></div></div>
+
+    <div id="info-row">
+      <span id="word-counter">0 / 0</span>
+      <span id="time-remaining"></span>
+    </div>
+
+    <div id="transport">
+      <button class="trans-btn" id="btn-prev-bm"   title="Previous bookmark">⟪</button>
+      <button class="trans-btn" id="btn-prev-sent"  title="Previous sentence">⟨⟨</button>
+      <button class="trans-btn" id="btn-prev-word"  title="Previous word">⟨</button>
+      <button id="play-btn">
+        <svg id="play-icon" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+      </button>
+      <button class="trans-btn" id="btn-next-word"  title="Next word">⟩</button>
+      <button class="trans-btn" id="btn-next-sent"  title="Next sentence">⟩⟩</button>
+      <button class="trans-btn" id="btn-next-bm"    title="Next bookmark">⟫</button>
+    </div>
+
+    <div id="sliders-row">
+      <div class="ctrl-group">
+        <label>WPM</label>
+        <input type="range" id="wpm-slider" min="60" max="1000" step="10" value="300">
+        <span class="ctrl-val" id="wpm-val">300</span>
+      </div>
+      <div class="ctrl-group">
+        <label>Size</label>
+        <input type="range" id="size-slider" min="20" max="60" step="2" value="40">
+        <span class="ctrl-val" id="size-val">40px</span>
+      </div>
+      <div class="ctrl-group">
+        <label>Pause</label>
+        <input type="range" id="pause-slider" min="0" max="500" step="10" value="100">
+        <span class="ctrl-val" id="pause-val">100ms</span>
+      </div>
+    </div>
+
+    <div id="options-row">
+      <button class="pill-btn" id="bm-toggle-btn">⌖ Bookmarks</button>
+      <button class="pill-btn" id="bm-add-btn">+ Add bookmark here</button>
+    </div>
+
+    <div id="bm-panel">
+      <h3>Bookmarks</h3>
+      <div id="bm-list"><div id="bm-empty">No bookmarks yet.</div></div>
+    </div>
+
+    <div id="stats-section">
+      <div id="stats-toggle-row">
+        <span id="stats-toggle-label">Stats</span>
+        <span id="stats-chevron" class="open">▲</span>
+      </div>
+      <div id="stats">
+        <div class="stat"><div class="stat-label">words read</div><div class="stat-value" id="stat-words">0</div></div>
+        <div class="stat"><div class="stat-label">time elapsed</div><div class="stat-value" id="stat-time">0:00</div></div>
+        <div class="stat"><div class="stat-label">% complete</div><div class="stat-value" id="stat-pct">0%</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Optimal Recognition Point tachistoscope &mdash; .txt .pdf .docx .epub</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let words = [], idx = 0, playing = false;
+let timer = null, startTime = null, elapsed = 0, tickTimer = null;
+let bookmarks = [], bmPending = null, currentFileName = '', bmPanelOpen = false;
+let statsOpen = true, focusMode = false;
+const SESS_PREFIX = 'tachy-sess-';
+
+// ── DOM ────────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const uploadScreen  = $('upload-screen'), fileInput     = $('file-input');
+const uploadZone    = $('upload-zone'),   readerEl      = $('reader');
+const wordLeft      = $('word-left'),     wordPivot     = $('word-pivot'), wordRight = $('word-right');
+const progFill      = $('prog-fill'),     progWrap      = $('prog-wrap');
+const wordCounter   = $('word-counter'),  timeRemEl     = $('time-remaining');
+const playIcon      = $('play-icon'),     orpFrame      = $('orp-frame');
+const wpmSlider     = $('wpm-slider'),    wpmVal        = $('wpm-val');
+const sizeSlider    = $('size-slider'),   sizeVal       = $('size-val');
+const pauseSlider   = $('pause-slider'),  pauseVal      = $('pause-val');
+const statWords     = $('stat-words'),    statTime      = $('stat-time'), statPct = $('stat-pct');
+const bmPanel       = $('bm-panel'),      bmList        = $('bm-list'),   bmEmpty = $('bm-empty');
+const btnPrevBm     = $('btn-prev-bm'),   btnNextBm     = $('btn-next-bm');
+const sessSection   = $('sessions-section'), sessList   = $('sessions-list');
+const saveBtn       = $('save-btn'),      newFileBtn    = $('new-file-btn'), focusBtn = $('focus-btn');
+const bmModalWrap   = $('bm-modal-wrap'), bmNameInput   = $('bm-name-input');
+const saveModalWrap = $('save-modal-wrap'),saveNameInput= $('save-name-input');
+const statsEl       = $('stats'),         statsChevron  = $('stats-chevron');
+const toast         = $('toast');
+
+// ── Dark mode ──────────────────────────────────────────────────────────────
+(function() {
+  const p = localStorage.getItem('tachy-dark');
+  const s = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (p === 'true' || (p === null && s)) document.body.classList.add('dark');
+})();
+$('dark-btn').onclick = () => {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('tachy-dark', document.body.classList.contains('dark'));
+};
+
+// ── Focus mode ─────────────────────────────────────────────────────────────
+focusBtn.onclick = () => {
+  focusMode = !focusMode;
+  document.body.classList.toggle('focus', focusMode);
+  focusBtn.classList.toggle('active', focusMode);
+  focusBtn.textContent = focusMode ? '◼' : '◻';
+};
+
+// ── Stats toggle ───────────────────────────────────────────────────────────
+$('stats-toggle-row').onclick = () => {
+  statsOpen = !statsOpen;
+  statsEl.classList.toggle('collapsed', !statsOpen);
+  statsChevron.classList.toggle('open', statsOpen);
+  statsChevron.textContent = statsOpen ? '▲' : '▼';
+};
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+let toastT;
+function showToast(msg) {
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 3800);
+}
+
+// ── ORP ───────────────────────────────────────────────────────────────────
+function pivotIdx(word) {
+  const len = (word.replace(/[^a-zA-Z]/g,'') || word).length;
+  if (len<=1) return 0; if (len<=5) return 1;
+  if (len<=9) return 2; if (len<=13) return 3; return 4;
+}
+function showWord(w) {
+  if (!w) return;
+  const p = pivotIdx(w);
+  wordLeft.textContent  = w.slice(0,p);
+  wordPivot.textContent = w[p]||'';
+  wordRight.textContent = w.slice(p+1);
+}
+
+// ── Punctuation ────────────────────────────────────────────────────────────
+function punctPause(word) {
+  const n = parseInt(pauseSlider.value); if (!n) return 0;
+  const l = word[word.length-1];
+  if ('.!?'.includes(l)) return n*2;
+  if (';:'.includes(l))  return Math.round(n*1.5);
+  if (','.includes(l))   return n;
+  return 0;
+}
+
+// ── Remaining time ─────────────────────────────────────────────────────────
+function computeRemaining() {
+  if (!words.length) return null;
+  const msPer = 60000/parseInt(wpmSlider.value);
+  const n = parseInt(pauseSlider.value);
+  let ms = (words.length-idx)*msPer;
+  if (n) for (let i=idx; i<words.length; i++) {
+    const l=words[i][words[i].length-1];
+    if ('.!?'.includes(l)) ms+=n*2;
+    else if (';:'.includes(l)) ms+=Math.round(n*1.5);
+    else if (','.includes(l)) ms+=n;
+  }
+  return ms;
+}
+function fmtMs(ms) {
+  const s=Math.round(ms/1000);
+  if (s<60) return s+'s';
+  const m=Math.floor(s/60),r=s%60;
+  if (m<60) return m+'m '+String(r).padStart(2,'0')+'s';
+  return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
+}
+function updateRemaining() {
+  const ms=computeRemaining();
+  timeRemEl.textContent = ms!=null ? '~'+fmtMs(ms)+' remaining' : '';
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function updateStats() {
+  const pct = words.length ? Math.round((idx/words.length)*100) : 0;
+  progFill.style.width = pct+'%';
+  wordCounter.textContent = idx+' / '+words.length;
+  statWords.textContent=idx; statPct.textContent=pct+'%';
+  updateRemaining(); updateBmBtns();
+}
+function fmtTime(ms) {
+  const s=Math.floor(ms/1000);
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function tick() { elapsed=Date.now()-startTime; statTime.textContent=fmtTime(elapsed); }
+
+// ── Playback ───────────────────────────────────────────────────────────────
+function play() {
+  if (idx>=words.length) idx=0;
+  playing=true;
+  playIcon.innerHTML='<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+  startTime=Date.now()-elapsed;
+  clearInterval(tickTimer); tickTimer=setInterval(tick,500);
+  scheduleNext();
+}
+function pause() {
+  playing=false; clearTimeout(timer); clearInterval(tickTimer);
+  playIcon.innerHTML='<polygon points="5,3 19,12 5,21"/>';
+}
+function togglePlay() { playing ? pause() : play(); }
+$('play-btn').onclick = togglePlay;
+
+function scheduleNext() {
+  if (!playing) return;
+  const delay = 60000/parseInt(wpmSlider.value);
+  if (idx<words.length) {
+    const w=words[idx]; showWord(w); idx++; updateStats();
+    timer=setTimeout(scheduleNext, delay+punctPause(w));
+  } else { pause(); }
+}
+
+// ── Seek ──────────────────────────────────────────────────────────────────
+function seekTo(i) {
+  const was=playing; pause();
+  idx=Math.max(0,Math.min(i,words.length-1));
+  showWord(words[idx]); updateStats();
+  if (was) play();
+}
+$('btn-prev-word').onclick  = () => seekTo(idx-1);
+$('btn-next-word').onclick  = () => seekTo(idx+1);
+$('btn-prev-sent').onclick  = () => {
+  let i=Math.max(0,idx-2);
+  while(i>0 && !'.!?'.includes(words[i][words[i].length-1])) i--;
+  seekTo(i>0?i+1:0);
+};
+$('btn-next-sent').onclick  = () => {
+  let i=idx;
+  while(i<words.length-1 && !'.!?'.includes(words[i][words[i].length-1])) i++;
+  seekTo(Math.min(i+1,words.length-1));
+};
+function jumpNextBm() { const b=bookmarks.filter(b=>b.idx>idx).sort((a,z)=>a.idx-z.idx)[0]; if(b) seekTo(b.idx); }
+function jumpPrevBm() { const b=bookmarks.filter(b=>b.idx<idx-1).sort((a,z)=>z.idx-a.idx)[0]; if(b) seekTo(b.idx); }
+$('btn-next-bm').onclick=jumpNextBm; $('btn-prev-bm').onclick=jumpPrevBm;
+function updateBmBtns() {
+  btnNextBm.disabled=!bookmarks.some(b=>b.idx>idx);
+  btnPrevBm.disabled=!bookmarks.some(b=>b.idx<idx-1);
+}
+
+// ── Progress bar ───────────────────────────────────────────────────────────
+progWrap.addEventListener('mousedown', e => {
+  const go = e2 => {
+    const r=progWrap.getBoundingClientRect();
+    seekTo(Math.round(Math.max(0,Math.min(1,(e2.clientX-r.left)/r.width))*(words.length-1)));
+  };
+  go(e);
+  const up=()=>{ document.removeEventListener('mousemove',go); document.removeEventListener('mouseup',up); };
+  document.addEventListener('mousemove',go); document.addEventListener('mouseup',up);
+});
+
+// ── Bookmarks ──────────────────────────────────────────────────────────────
+$('bm-add-btn').onclick = () => {
+  if (bookmarks.length>=100) { showToast('Maximum 100 bookmarks reached.'); return; }
+  bmPending=idx; bmNameInput.value='';
+  bmModalWrap.style.display='flex';
+  setTimeout(()=>bmNameInput.focus(),50);
+};
+$('bm-cancel-btn').onclick  = cancelBm;
+$('bm-confirm-btn').onclick = confirmBm;
+bmModalWrap.addEventListener('click', e=>{ if(e.target===bmModalWrap) cancelBm(); });
+bmNameInput.addEventListener('keydown', e=>{ if(e.key==='Enter') confirmBm(); if(e.key==='Escape') cancelBm(); });
+function cancelBm()  { bmPending=null; bmModalWrap.style.display='none'; }
+function confirmBm() {
+  const name=bmNameInput.value.trim()||('Word '+bmPending);
+  bookmarks.push({name,idx:bmPending});
+  bookmarks.sort((a,b)=>a.idx-b.idx);
+  bmPending=null; bmModalWrap.style.display='none';
+  renderBm(); renderBmTicks(); updateBmBtns();
+}
+function deleteBm(i) { bookmarks.splice(i,1); renderBm(); renderBmTicks(); updateBmBtns(); }
+function renderBm() {
+  bmList.innerHTML='';
+  if (!bookmarks.length) { bmList.appendChild(bmEmpty); return; }
+  bookmarks.forEach((b,i)=>{
+    const row=document.createElement('div'); row.className='bm-item';
+    row.innerHTML=`<span class="bm-item-name">${b.name}</span><span class="bm-item-pos">w${b.idx}</span><span class="bm-item-del" title="Remove">×</span>`;
+    row.querySelector('.bm-item-name').onclick=()=>seekTo(b.idx);
+    row.querySelector('.bm-item-pos').onclick =()=>seekTo(b.idx);
+    row.querySelector('.bm-item-del').onclick =e=>{ e.stopPropagation(); deleteBm(i); };
+    bmList.appendChild(row);
+  });
+}
+function renderBmTicks() {
+  progWrap.querySelectorAll('.bm-tick').forEach(el=>el.remove());
+  bookmarks.forEach(b=>{
+    const pct=words.length?(b.idx/words.length)*100:0;
+    const tick=document.createElement('div'); tick.className='bm-tick'; tick.style.left=pct+'%';
+    const lbl=document.createElement('div'); lbl.className='bm-tick-label'; lbl.textContent=b.name;
+    tick.appendChild(lbl);
+    tick.addEventListener('click',e=>{ e.stopPropagation(); seekTo(b.idx); });
+    progWrap.appendChild(tick);
+  });
+}
+$('bm-toggle-btn').onclick=()=>{
+  bmPanelOpen=!bmPanelOpen;
+  bmPanel.style.display=bmPanelOpen?'flex':'none';
+  $('bm-toggle-btn').classList.toggle('active',bmPanelOpen);
+};
+
+// ── Session save ───────────────────────────────────────────────────────────
+saveBtn.onclick = () => {
+  const textStr=words.join(' ');
+  if (new Blob([textStr]).size > 5*1024*1024) {
+    showToast('⚠ Cannot save — file exceeds 5 MB limit.'); return;
+  }
+  saveNameInput.value = currentFileName.replace(/\.[^.]+$/,'') || 'My session';
+  saveModalWrap.style.display='flex';
+  setTimeout(()=>saveNameInput.focus(),50);
+};
+$('save-cancel-btn').onclick  = ()=>{ saveModalWrap.style.display='none'; };
+$('save-confirm-btn').onclick = doSave;
+saveModalWrap.addEventListener('click',e=>{ if(e.target===saveModalWrap) saveModalWrap.style.display='none'; });
+saveNameInput.addEventListener('keydown',e=>{ if(e.key==='Enter') doSave(); if(e.key==='Escape') saveModalWrap.style.display='none'; });
+
+function doSave() {
+  const name = saveNameInput.value.trim() || 'My session';
+  saveModalWrap.style.display='none';
+  const key = SESS_PREFIX + Date.now();
+  const session = {
+    key, name, fileName: currentFileName,
+    text: words.join(' '), idx,
+    wpm: wpmSlider.value, pauseMs: pauseSlider.value,
+    bookmarks, savedAt: Date.now(),
+    pct: words.length ? Math.round((idx/words.length)*100) : 0
+  };
+  try {
+    localStorage.setItem(key, JSON.stringify(session));
+    showToast('Session saved: ' + name);
+    // No need to re-render sessions while reading
+  } catch(e) {
+    if (e.name==='QuotaExceededError') showToast('⚠ Storage full — delete a saved session to make room.');
+    else showToast('⚠ Unable to save session.');
+  }
+}
+
+// ── Session library ────────────────────────────────────────────────────────
+function getSessions() {
+  const sessions=[];
+  for (let i=0; i<localStorage.length; i++) {
+    const k=localStorage.key(i);
+    if (!k.startsWith(SESS_PREFIX)) continue;
+    try { sessions.push(JSON.parse(localStorage.getItem(k))); } catch(e){}
+  }
+  return sessions.sort((a,b)=>b.savedAt-a.savedAt);
+}
+
+function renderSessions() {
+  const sessions=getSessions();
+  if (!sessions.length) { sessSection.style.display='none'; return; }
+  sessSection.style.display='flex';
+  sessList.innerHTML='';
+  sessions.forEach(s=>{
+    const d=new Date(s.savedAt);
+    const when=d.toLocaleDateString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const div=document.createElement('div'); div.className='session-item';
+    div.innerHTML=`
+      <div class="session-info">
+        <div class="session-name">${s.name}</div>
+        <div class="session-meta">${s.fileName} · ${s.pct}% complete · ${when}</div>
+        <div class="session-bar-wrap"><div class="session-bar" style="width:${s.pct}%"></div></div>
+      </div>
+      <button class="sess-btn primary" data-key="${s.key}" data-action="resume">Resume</button>
+      <button class="sess-btn danger"  data-key="${s.key}" data-action="delete">✕</button>
+    `;
+    sessList.appendChild(div);
+  });
+  sessList.addEventListener('click', e=>{
+    const btn=e.target.closest('[data-action]'); if(!btn) return;
+    const key=btn.dataset.key, action=btn.dataset.action;
+    if (action==='resume') resumeSession(key);
+    if (action==='delete') { localStorage.removeItem(key); renderSessions(); }
+  }, {once:false});
+}
+
+function resumeSession(key) {
+  const raw=localStorage.getItem(key); if(!raw) return;
+  try {
+    const s=JSON.parse(raw);
+    words=s.text.split(/\s+/).filter(w=>w.length);
+    currentFileName=s.fileName||''; bookmarks=s.bookmarks||[];
+    wpmSlider.value=s.wpm||300; wpmVal.textContent=wpmSlider.value;
+    pauseSlider.value=s.pauseMs||100; pauseVal.textContent=pauseSlider.value+'ms';
+    idx=Math.min(s.idx||0,words.length-1); elapsed=0; startTime=null;
+    activateReader();
+  } catch(e) { showToast('⚠ Could not load session.'); }
+}
+
+// ── File parsing ───────────────────────────────────────────────────────────
+fileInput.addEventListener('change', e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
+uploadZone.addEventListener('click', e=>{
+  const skip=['LABEL','INPUT','BUTTON'];
+  if (!skip.includes(e.target.tagName)) fileInput.click();
+});
+uploadZone.addEventListener('dragover',  e=>{ e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', ()=>uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e=>{
+  e.preventDefault(); uploadZone.classList.remove('drag');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+async function handleFile(file) {
+  currentFileName=file.name;
+  const ext=file.name.split('.').pop().toLowerCase();
+  try {
+    let text='';
+    if      (ext==='txt')  text=await readTxt(file);
+    else if (ext==='pdf')  text=await readPdf(file);
+    else if (ext==='docx') text=await readDocx(file);
+    else if (ext==='epub') text=await readEpub(file);
+    else { showToast('Unsupported format. Use .txt .pdf .docx .epub'); return; }
+    if (!text.trim()) { showToast('Could not extract text from this file.'); return; }
+    words=text.trim().split(/\s+/).filter(w=>w.length);
+    idx=0; elapsed=0; startTime=null; bookmarks=[];
+    activateReader();
+  } catch(err) { showToast('Error reading file: '+err.message); }
+}
+
+function readTxt(file) {
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=e=>res(e.target.result); r.onerror=()=>rej(new Error('Read failed'));
+    r.readAsText(file);
+  });
+}
+async function readPdf(file) {
+  const lib=window['pdfjs-dist/build/pdf'];
+  lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  let text='';
+  for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p);
+    const c=await page.getTextContent();
+    text+=c.items.map(i=>i.str).join(' ')+'\n';
+  }
+  return text;
+}
+async function readDocx(file) {
+  const r=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return r.value;
+}
+async function readEpub(file) {
+  const zip=await JSZip.loadAsync(await file.arrayBuffer());
+  let spineItems=[];
+  try {
+    const cXml=await zip.file('META-INF/container.xml').async('string');
+    const cDoc=new DOMParser().parseFromString(cXml,'application/xml');
+    const opfPath=cDoc.querySelector('rootfile')?.getAttribute('full-path')||'';
+    if (opfPath) {
+      const oXml=await zip.file(opfPath).async('string');
+      const oDoc=new DOMParser().parseFromString(oXml,'application/xml');
+      const dir=opfPath.includes('/')?opfPath.substring(0,opfPath.lastIndexOf('/')+1):'';
+      const mf={};
+      oDoc.querySelectorAll('manifest item').forEach(it=>{ mf[it.getAttribute('id')]=dir+it.getAttribute('href'); });
+      oDoc.querySelectorAll('spine itemref').forEach(ref=>{ const id=ref.getAttribute('idref'); if(mf[id]) spineItems.push(mf[id]); });
+    }
+  } catch(e){}
+  if (!spineItems.length) spineItems=Object.keys(zip.files).filter(f=>/\.(xhtml|html)$/i.test(f)).sort();
+  let text='';
+  for(const path of spineItems){
+    const fo=zip.file(path); if(!fo) continue;
+    const doc=new DOMParser().parseFromString(await fo.async('string'),'text/html');
+    doc.querySelectorAll('script,style').forEach(el=>el.remove());
+    text+=(doc.body?.innerText||doc.body?.textContent||'')+'\n';
+  }
+  return text;
+}
+
+// ── Activate / deactivate reader ───────────────────────────────────────────
+function activateReader() {
+  uploadScreen.style.display='none'; readerEl.style.display='flex';
+  saveBtn.style.display='flex'; newFileBtn.style.display='flex'; focusBtn.style.display='flex';
+  showWord(words[idx]); updateStats(); statTime.textContent='0:00';
+  renderBm(); renderBmTicks(); updateBmBtns();
+}
+newFileBtn.onclick=()=>{
+  pause();
+  words=[]; idx=0; elapsed=0; startTime=null; bookmarks=[]; currentFileName='';
+  focusMode=false; document.body.classList.remove('focus');
+  readerEl.style.display='none'; uploadScreen.style.display='flex';
+  saveBtn.style.display='none'; newFileBtn.style.display='none'; focusBtn.style.display='none';
+  focusBtn.classList.remove('active'); focusBtn.textContent='◻';
+  fileInput.value=''; renderSessions();
+};
+
+// ── Sliders ────────────────────────────────────────────────────────────────
+wpmSlider.addEventListener('input',()=>{ wpmVal.textContent=wpmSlider.value; updateRemaining(); if(playing){clearTimeout(timer);scheduleNext();} });
+sizeSlider.addEventListener('input',()=>{ sizeVal.textContent=sizeSlider.value+'px'; orpFrame.style.fontSize=sizeSlider.value+'px'; });
+pauseSlider.addEventListener('input',()=>{ pauseVal.textContent=pauseSlider.value+'ms'; updateRemaining(); });
+
+// ── Keyboard ───────────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if (!words.length||e.target===bmNameInput||e.target===saveNameInput) return;
+  if (e.code==='Space')      { e.preventDefault(); togglePlay(); }
+  if (e.code==='ArrowRight') seekTo(idx+1);
+  if (e.code==='ArrowLeft')  seekTo(idx-1);
+  if (e.code==='ArrowUp')    { wpmSlider.value=Math.min(1000,+wpmSlider.value+10); wpmSlider.dispatchEvent(new Event('input')); }
+  if (e.code==='ArrowDown')  { wpmSlider.value=Math.max(60,+wpmSlider.value-10);   wpmSlider.dispatchEvent(new Event('input')); }
+});
+
+// ── Warn before leaving ────────────────────────────────────────────────────
+window.addEventListener('beforeunload',e=>{ if(words.length&&idx>0){e.preventDefault();e.returnValue='';} });
+
+// ── Init ───────────────────────────────────────────────────────────────────
+renderSessions();
+</script>
+</body>
+</html>
